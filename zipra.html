@@ -1,0 +1,961 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ZIPRA — Ride Anything. Go Anywhere.</title>
+  <meta name="description" content="India's multi-vehicle rental platform. Rent electric scooters, sport bikes, compact cars, SUVs and more — all in one app. Starting ₹49/hr." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ─── TOKENS ─────────────────────────────────────────────────── */
+    :root {
+      --color-primary:   #E8FF00;
+      --color-secondary: #FF3B1F;
+      --color-bg:        #0A0A0A;
+      --color-text:      #F0EDE6;
+      --border:          1px solid rgba(240,237,230,0.08);
+      --pad-x:           60px;
+      --pad-y:           120px;
+    }
+
+    /* ─── RESET ──────────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      background: var(--color-bg);
+      color: var(--color-text);
+      font-family: 'DM Sans', sans-serif;
+      font-weight: 300;
+      line-height: 1.7;
+      cursor: none;
+      overflow-x: hidden;
+    }
+    a { color: inherit; text-decoration: none; }
+    img { display: block; max-width: 100%; }
+
+    /* ─── CUSTOM CURSOR ──────────────────────────────────────────── */
+    #cursor-dot {
+      position: fixed;
+      width: 10px; height: 10px;
+      background: var(--color-primary);
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 9999;
+      transform: translate(-50%, -50%);
+      transition: transform 0.25s ease, opacity 0.25s ease;
+      will-change: transform;
+    }
+    #cursor-orb {
+      position: fixed;
+      width: 120px; height: 120px;
+      background: var(--color-primary);
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 9998;
+      mix-blend-mode: exclusion;
+      transform: translate(-50%, -50%);
+      transition: width 0.25s ease, height 0.25s ease;
+      will-change: transform;
+    }
+    body.hovering #cursor-dot  { transform: translate(-50%, -50%) scale(0); }
+    body.hovering #cursor-orb  { width: 200px; height: 200px; }
+
+    /* ─── TYPOGRAPHY HELPERS ─────────────────────────────────────── */
+    .font-display { font-family: 'Bebas Neue', sans-serif; font-weight: 400; }
+    .tag {
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.72rem;
+      font-weight: 400;
+      letter-spacing: 0.28em;
+      text-transform: uppercase;
+      color: var(--color-secondary);
+    }
+
+    /* ─── SCROLL REVEAL ──────────────────────────────────────────── */
+    .reveal {
+      opacity: 0;
+      transform: translateY(32px);
+      transition: opacity 0.7s ease, transform 0.7s ease;
+    }
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* ─── NAV ────────────────────────────────────────────────────── */
+    nav {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 24px var(--pad-x);
+    }
+    .nav-logo {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 2rem;
+      letter-spacing: 0.12em;
+      color: var(--color-primary);
+      line-height: 1;
+    }
+    .nav-links {
+      display: flex;
+      gap: 40px;
+      list-style: none;
+    }
+    .nav-links a {
+      font-size: 0.78rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      opacity: 0.6;
+      transition: opacity 0.2s;
+    }
+    .nav-links a:hover { opacity: 1; }
+    .btn-nav {
+      border: 1px solid var(--color-primary);
+      color: var(--color-primary);
+      padding: 10px 24px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.8rem;
+      font-weight: 500;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      cursor: none;
+      transition: background 0.2s, color 0.2s;
+      display: inline-block;
+    }
+    .btn-nav:hover { background: var(--color-primary); color: var(--color-bg); }
+
+    /* ─── HERO ───────────────────────────────────────────────────── */
+    .hero {
+      position: relative;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 0 var(--pad-x);
+      overflow: hidden;
+      border-bottom: var(--border);
+    }
+    .hero-noise {
+      position: absolute;
+      inset: 0;
+      opacity: 0.18;
+      pointer-events: none;
+      z-index: 0;
+    }
+    .hero-watermark {
+      position: absolute;
+      bottom: -0.12em;
+      right: -0.04em;
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(180px, 22vw, 360px);
+      color: transparent;
+      -webkit-text-stroke: 1px rgba(240,237,230,0.04);
+      pointer-events: none;
+      user-select: none;
+      line-height: 1;
+      z-index: 0;
+    }
+    .hero-content {
+      position: relative;
+      z-index: 1;
+      padding-top: 100px;
+    }
+    .hero-eyebrow {
+      opacity: 0;
+      animation: fadeUp 0.7s ease 0.2s forwards;
+      margin-bottom: 20px;
+    }
+    .hero-h1 {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(72px, 11vw, 180px);
+      letter-spacing: -0.01em;
+      line-height: 0.92;
+      text-transform: uppercase;
+      opacity: 0;
+      animation: fadeUp 0.7s ease 0.35s forwards;
+      margin-bottom: 24px;
+    }
+    .hero-h1 .accent { color: var(--color-primary); }
+    .hero-sub {
+      font-size: 1rem;
+      font-weight: 300;
+      opacity: 0;
+      max-width: 400px;
+      line-height: 1.8;
+      color: rgba(240,237,230,0.55);
+      animation: fadeUp 0.7s ease 0.5s forwards;
+      margin-bottom: 40px;
+    }
+    .hero-ctas {
+      display: flex;
+      align-items: center;
+      gap: 36px;
+      opacity: 0;
+      animation: fadeUp 0.7s ease 0.65s forwards;
+    }
+    .btn-primary {
+      background: var(--color-primary);
+      color: var(--color-bg);
+      padding: 16px 36px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.8rem;
+      font-weight: 500;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      cursor: none;
+      border: none;
+      display: inline-block;
+      transition: background 0.2s, transform 0.2s;
+    }
+    .btn-primary:hover { background: #fff; transform: translateY(-2px); }
+    .btn-ghost {
+      font-size: 0.85rem;
+      font-weight: 400;
+      letter-spacing: 0.1em;
+      opacity: 0.5;
+      border-bottom: 1px solid transparent;
+      padding-bottom: 2px;
+      transition: opacity 0.2s, border-color 0.2s;
+      cursor: none;
+    }
+    .btn-ghost:hover { opacity: 1; border-bottom-color: var(--color-text); }
+    .scroll-hint {
+      position: absolute;
+      bottom: 40px;
+      left: var(--pad-x);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      opacity: 0;
+      animation: fadeUp 0.7s ease 1.0s forwards;
+      z-index: 1;
+    }
+    .scroll-line {
+      width: 1px;
+      height: 40px;
+      background: rgba(240,237,230,0.35);
+      transform-origin: top;
+      animation: lineGrow 1.2s ease 0.8s both, pulse 2.5s ease 2s infinite;
+    }
+    .scroll-label {
+      font-size: 0.62rem;
+      letter-spacing: 0.28em;
+      text-transform: uppercase;
+      opacity: 0.35;
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+    }
+
+    /* ─── KEYFRAMES ──────────────────────────────────────────────── */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(24px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes lineGrow {
+      from { transform: scaleY(0); }
+      to   { transform: scaleY(1); }
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 0.35; }
+      50%       { opacity: 0.6; }
+    }
+    @keyframes ticker {
+      from { transform: translateX(0); }
+      to   { transform: translateX(-50%); }
+    }
+
+    /* ─── TICKER ─────────────────────────────────────────────────── */
+    .ticker-wrap {
+      border-top: var(--border);
+      border-bottom: var(--border);
+      overflow: hidden;
+      white-space: nowrap;
+      padding: 14px 0;
+    }
+    .ticker-inner {
+      display: inline-flex;
+      animation: ticker 22s linear infinite;
+    }
+    .ticker-item {
+      font-size: 0.72rem;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      padding: 0 24px;
+      opacity: 0.55;
+    }
+    .ticker-sep {
+      color: var(--color-secondary);
+      padding: 0 4px;
+      opacity: 1;
+    }
+
+    /* ─── STATS BAR ──────────────────────────────────────────────── */
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      border-bottom: var(--border);
+    }
+    .stat-cell {
+      padding: 56px var(--pad-x);
+      border-right: var(--border);
+    }
+    .stat-cell:last-child { border-right: none; }
+    .stat-num {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(48px, 5vw, 80px);
+      letter-spacing: -0.02em;
+      color: var(--color-primary);
+      line-height: 1;
+      display: block;
+    }
+    .stat-label {
+      font-size: 0.72rem;
+      letter-spacing: 0.28em;
+      text-transform: uppercase;
+      opacity: 0.4;
+      margin-top: 6px;
+      display: block;
+    }
+
+    /* ─── SECTION SHARED ─────────────────────────────────────────── */
+    section {
+      border-bottom: var(--border);
+    }
+    .section-inner {
+      padding: var(--pad-y) var(--pad-x);
+    }
+    .section-head {
+      margin-bottom: 64px;
+    }
+    .section-head .tag {
+      display: block;
+      margin-bottom: 12px;
+    }
+    .section-h2 {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(42px, 5vw, 72px);
+      letter-spacing: -0.01em;
+      line-height: 0.95;
+      text-transform: uppercase;
+    }
+    .section-desc {
+      margin-top: 16px;
+      font-size: 1rem;
+      font-weight: 300;
+      opacity: 0.5;
+    }
+
+    /* ─── FLEET ──────────────────────────────────────────────────── */
+    .fleet-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+    }
+    .fleet-card {
+      padding: 40px 36px;
+      border-right: var(--border);
+      border-top: var(--border);
+      position: relative;
+      transition: background 0.3s;
+      cursor: none;
+    }
+    .fleet-card:nth-child(3n) { border-right: none; }
+    .fleet-card:nth-child(-n+3) { border-top: none; }
+    .fleet-card:hover { background: #111; }
+    .fleet-card:hover .fleet-icon { transform: translateX(6px); }
+    .fleet-card:hover .fleet-arrow { opacity: 1; transform: translate(0,0); }
+    .badge {
+      display: inline-block;
+      font-size: 0.62rem;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      padding: 4px 10px;
+      border: 1px solid;
+      margin-bottom: 28px;
+    }
+    .badge-electric { border-color: var(--color-primary); color: var(--color-primary); }
+    .badge-petrol   { border-color: var(--color-secondary); color: var(--color-secondary); }
+    .badge-diesel   { border-color: rgba(240,237,230,0.4); color: rgba(240,237,230,0.4); }
+    .fleet-icon {
+      font-size: 48px;
+      line-height: 1;
+      display: block;
+      margin-bottom: 20px;
+      transition: transform 0.3s ease;
+    }
+    .fleet-name {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 2rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      line-height: 1;
+      margin-bottom: 10px;
+    }
+    .fleet-desc {
+      font-size: 0.88rem;
+      font-weight: 300;
+      opacity: 0.45;
+      line-height: 1.65;
+      margin-bottom: 28px;
+    }
+    .fleet-price {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 1.5rem;
+      letter-spacing: 0.04em;
+      color: var(--color-primary);
+    }
+    .fleet-price span {
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.75rem;
+      font-weight: 300;
+      color: rgba(240,237,230,0.4);
+      letter-spacing: 0.1em;
+      margin-left: 4px;
+    }
+    .fleet-arrow {
+      position: absolute;
+      bottom: 32px;
+      right: 32px;
+      font-size: 1.4rem;
+      opacity: 0;
+      transform: translate(4px, 4px);
+      transition: opacity 0.3s, transform 0.3s;
+      color: var(--color-text);
+    }
+
+    /* ─── HOW IT WORKS ───────────────────────────────────────────── */
+    .steps-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+    }
+    .step-cell {
+      padding: 40px 36px;
+      border-right: var(--border);
+      border-top: var(--border);
+      position: relative;
+      overflow: hidden;
+    }
+    .step-cell:last-child { border-right: none; }
+    .step-cell:nth-child(-n+4) { border-top: none; }
+    .step-bg-num {
+      position: absolute;
+      top: 0; left: 0;
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 5rem;
+      letter-spacing: -0.04em;
+      line-height: 1;
+      opacity: 0.06;
+      user-select: none;
+      pointer-events: none;
+    }
+    .step-title {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 1.6rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin-top: 60px;
+      margin-bottom: 14px;
+      line-height: 1;
+    }
+    .step-desc {
+      font-size: 0.88rem;
+      font-weight: 300;
+      opacity: 0.45;
+      line-height: 1.7;
+    }
+
+    /* ─── CITIES ─────────────────────────────────────────────────── */
+    .cities-strip {
+      padding: 56px var(--pad-x);
+      display: flex;
+      align-items: baseline;
+      gap: 40px;
+      flex-wrap: wrap;
+      border-bottom: var(--border);
+    }
+    .cities-label {
+      font-size: 0.72rem;
+      letter-spacing: 0.28em;
+      text-transform: uppercase;
+      color: var(--color-secondary);
+      white-space: nowrap;
+    }
+    .cities-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 0;
+      list-style: none;
+    }
+    .city {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(20px, 2.5vw, 32px);
+      letter-spacing: 0.06em;
+      opacity: 0.2;
+      transition: opacity 0.2s, color 0.2s;
+      cursor: none;
+    }
+    .city:hover { opacity: 1; color: var(--color-primary); }
+    .city-dot {
+      font-family: 'DM Sans', sans-serif;
+      font-size: 1rem;
+      opacity: 0.12;
+      padding: 0 14px;
+    }
+
+    /* ─── CTA DOWNLOAD ───────────────────────────────────────────── */
+    .cta-section {
+      padding: var(--pad-y) var(--pad-x);
+    }
+    .cta-inner {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 80px;
+      align-items: center;
+    }
+    .cta-headline {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(52px, 6vw, 96px);
+      letter-spacing: -0.01em;
+      line-height: 0.95;
+      text-transform: uppercase;
+    }
+    .cta-headline .accent { color: var(--color-secondary); }
+    .cta-body {
+      font-size: 1rem;
+      font-weight: 300;
+      opacity: 0.5;
+      line-height: 1.8;
+      max-width: 420px;
+      margin-bottom: 36px;
+    }
+    .cta-right .btn-primary {
+      margin-bottom: 24px;
+      display: inline-block;
+    }
+    .store-badges {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .store-badge {
+      border: 1px solid rgba(240,237,230,0.15);
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.78rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      cursor: none;
+      transition: border-color 0.2s;
+    }
+    .store-badge:hover { border-color: var(--color-primary); }
+    .store-badge-icon { font-size: 1.1rem; }
+
+    /* ─── FOOTER ─────────────────────────────────────────────────── */
+    footer {
+      border-top: var(--border);
+      padding: 40px var(--pad-x);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 24px;
+    }
+    .footer-logo {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 1.6rem;
+      letter-spacing: 0.12em;
+      color: var(--color-primary);
+    }
+    .footer-links {
+      display: flex;
+      gap: 32px;
+      list-style: none;
+      flex-wrap: wrap;
+    }
+    .footer-links a {
+      font-size: 0.72rem;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      opacity: 0.4;
+      transition: opacity 0.2s;
+    }
+    .footer-links a:hover { opacity: 1; }
+    .footer-copy {
+      font-size: 0.72rem;
+      letter-spacing: 0.1em;
+      opacity: 0.25;
+    }
+
+    /* ─── RESPONSIVE ─────────────────────────────────────────────── */
+    @media (max-width: 1024px) {
+      :root { --pad-x: 32px; --pad-y: 80px; }
+      .stats     { grid-template-columns: repeat(2, 1fr); }
+      .stat-cell { padding: 40px var(--pad-x); }
+      .stat-cell:nth-child(2) { border-right: none; }
+      .stat-cell:nth-child(3) { border-right: var(--border); }
+      .fleet-grid  { grid-template-columns: repeat(2, 1fr); }
+      .fleet-card:nth-child(3n)    { border-right: var(--border); }
+      .fleet-card:nth-child(2n)    { border-right: none; }
+      .fleet-card:nth-child(-n+2)  { border-top: none; }
+      .fleet-card:nth-child(3)     { border-top: var(--border); }
+      .steps-grid { grid-template-columns: repeat(2, 1fr); }
+      .step-cell:nth-child(2) { border-right: none; }
+      .step-cell:nth-child(3) { border-right: var(--border); }
+      .step-cell:nth-child(-n+2) { border-top: none; }
+      .step-cell:nth-child(3),
+      .step-cell:nth-child(4) { border-top: var(--border); }
+      .cta-inner { grid-template-columns: 1fr; gap: 48px; }
+    }
+
+    @media (max-width: 768px) {
+      :root { --pad-x: 24px; --pad-y: 64px; }
+      body { cursor: auto; }
+      #cursor-dot, #cursor-orb { display: none; }
+      .nav-links { display: none; }
+      .stats     { grid-template-columns: 1fr; }
+      .stat-cell { border-right: none; border-bottom: var(--border); padding: 32px var(--pad-x); }
+      .stat-cell:last-child { border-bottom: none; }
+      .fleet-grid  { grid-template-columns: 1fr; }
+      .fleet-card  { border-right: none !important; border-top: var(--border) !important; }
+      .fleet-card:first-child { border-top: none !important; }
+      .steps-grid { grid-template-columns: 1fr; }
+      .step-cell  { border-right: none !important; border-top: var(--border) !important; }
+      .step-cell:first-child { border-top: none !important; }
+      .cta-inner  { grid-template-columns: 1fr; gap: 40px; }
+      .store-badges { flex-direction: column; }
+      footer {
+        flex-direction: column;
+        align-items: flex-start;
+        text-align: center;
+        align-items: center;
+      }
+      .footer-links { justify-content: center; }
+      .hero-ctas { flex-direction: column; align-items: flex-start; gap: 20px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- CURSOR -->
+  <div id="cursor-dot"  aria-hidden="true"></div>
+  <div id="cursor-orb"  aria-hidden="true"></div>
+
+  <!-- NAV -->
+  <nav aria-label="Main navigation">
+    <a href="#" class="nav-logo" aria-label="ZIPRA home">ZIPRA</a>
+    <ul class="nav-links" role="list">
+      <li><a href="#fleet">Fleet</a></li>
+      <li><a href="#how">How it Works</a></li>
+      <li><a href="#cities">Cities</a></li>
+    </ul>
+    <a href="#cta" class="btn-nav">Ride Now</a>
+  </nav>
+
+  <!-- HERO -->
+  <header class="hero">
+    <!-- Noise texture -->
+    <svg class="hero-noise" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">
+      <filter id="noise">
+        <feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="4" stitchTiles="stitch"/>
+        <feColorMatrix type="saturate" values="0"/>
+      </filter>
+      <rect width="100%" height="100%" filter="url(#noise)" style="background-size:200px"/>
+    </svg>
+    <!-- Watermark -->
+    <div class="hero-watermark" aria-hidden="true">ZIPRA</div>
+
+    <div class="hero-content">
+      <p class="tag hero-eyebrow">India's Multi-Vehicle Rental Platform</p>
+      <h1 class="hero-h1">
+        RIDE<br>
+        <span class="accent">ANYTHING.</span><br>
+        GO ANYWHERE.
+      </h1>
+      <p class="hero-sub">
+        Electric, petrol, or diesel — scooters, bikes, cars, SUVs, and vans. One app, every vehicle, every city.
+      </p>
+      <div class="hero-ctas">
+        <a href="#cta" class="btn-primary">Start Riding</a>
+        <a href="#fleet" class="btn-ghost">Explore Fleet →</a>
+      </div>
+    </div>
+
+    <div class="scroll-hint" aria-hidden="true">
+      <div class="scroll-line"></div>
+      <span class="scroll-label">Scroll</span>
+    </div>
+  </header>
+
+  <!-- TICKER -->
+  <div class="ticker-wrap" aria-hidden="true">
+    <div class="ticker-inner">
+      <!-- duplicate for seamless loop -->
+      <span class="ticker-item">Electric Scooters</span><span class="ticker-sep">✦</span>
+      <span class="ticker-item">Petrol Bikes</span><span class="ticker-sep">✦</span>
+      <span class="ticker-item">Diesel SUVs</span><span class="ticker-sep">✦</span>
+      <span class="ticker-item">City Rides</span><span class="ticker-sep">✦</span>
+      <span class="ticker-item">Hourly Rentals</span><span class="ticker-sep">✦</span>
+      <span class="ticker-item">Zero Deposit</span><span class="ticker-sep">✦</span>
+      <span class="ticker-item">Pan India</span><span class="ticker-sep">✦</span>
+      <span class="ticker-item">Electric Scooters</span><span class="ticker-sep">✦</span>
+      <span class="ticker-item">Petrol Bikes</span><span class="ticker-sep">✦</span>
+      <span class="ticker-item">Diesel SUVs</span><span class="ticker-sep">✦</span>
+      <span class="ticker-item">City Rides</span><span class="ticker-sep">✦</span>
+      <span class="ticker-item">Hourly Rentals</span><span class="ticker-sep">✦</span>
+      <span class="ticker-item">Zero Deposit</span><span class="ticker-sep">✦</span>
+      <span class="ticker-item">Pan India</span><span class="ticker-sep">✦</span>
+    </div>
+  </div>
+
+  <!-- STATS -->
+  <div class="stats" role="region" aria-label="Platform statistics">
+    <div class="stat-cell reveal">
+      <span class="stat-num">50K+</span>
+      <span class="stat-label">Active Riders</span>
+    </div>
+    <div class="stat-cell reveal" style="transition-delay:0.1s">
+      <span class="stat-num">12+</span>
+      <span class="stat-label">Cities Live</span>
+    </div>
+    <div class="stat-cell reveal" style="transition-delay:0.2s">
+      <span class="stat-num">8K+</span>
+      <span class="stat-label">Vehicles Available</span>
+    </div>
+    <div class="stat-cell reveal" style="transition-delay:0.3s">
+      <span class="stat-num">4.8★</span>
+      <span class="stat-label">App Rating</span>
+    </div>
+  </div>
+
+  <!-- FLEET -->
+  <section id="fleet">
+    <div class="section-inner">
+      <div class="section-head reveal">
+        <span class="tag">Our Fleet</span>
+        <h2 class="section-h2">Pick Your Machine</h2>
+        <p class="section-desc">From ₹49/hr. Every vehicle verified, every ride insured.</p>
+      </div>
+      <div class="fleet-grid">
+
+        <div class="fleet-card reveal" style="transition-delay:0s">
+          <span class="badge badge-electric">Electric</span>
+          <span class="fleet-icon" role="img" aria-label="Electric scooter">⚡</span>
+          <div class="fleet-name">E-Scooter</div>
+          <div class="fleet-desc">Zero emissions, zero noise. Perfect for city commutes and short errands across town.</div>
+          <div class="fleet-price">₹49 <span>/ hour</span></div>
+          <span class="fleet-arrow" aria-hidden="true">→</span>
+        </div>
+
+        <div class="fleet-card reveal" style="transition-delay:0.1s">
+          <span class="badge badge-petrol">Petrol</span>
+          <span class="fleet-icon" role="img" aria-label="Sport bike">🏍</span>
+          <div class="fleet-name">Sport Bike</div>
+          <div class="fleet-desc">High-torque, heads-turning. Built for riders who want the road to know they arrived.</div>
+          <div class="fleet-price">₹89 <span>/ hour</span></div>
+          <span class="fleet-arrow" aria-hidden="true">→</span>
+        </div>
+
+        <div class="fleet-card reveal" style="transition-delay:0.2s">
+          <span class="badge badge-electric">Electric</span>
+          <span class="fleet-icon" role="img" aria-label="Electric moped">⚡</span>
+          <div class="fleet-name">E-Moped</div>
+          <div class="fleet-desc">Step-through comfort, electric range. The smart daily driver for metro commuters.</div>
+          <div class="fleet-price">₹59 <span>/ hour</span></div>
+          <span class="fleet-arrow" aria-hidden="true">→</span>
+        </div>
+
+        <div class="fleet-card reveal" style="transition-delay:0s">
+          <span class="badge badge-diesel">Diesel</span>
+          <span class="fleet-icon" role="img" aria-label="Compact car">🚗</span>
+          <div class="fleet-name">Compact Car</div>
+          <div class="fleet-desc">Four doors, full AC, ample boot space. Drive yourself without the EMI.</div>
+          <div class="fleet-price">₹199 <span>/ hour</span></div>
+          <span class="fleet-arrow" aria-hidden="true">→</span>
+        </div>
+
+        <div class="fleet-card reveal" style="transition-delay:0.1s">
+          <span class="badge badge-diesel">Diesel</span>
+          <span class="fleet-icon" role="img" aria-label="SUV">🚙</span>
+          <div class="fleet-name">SUV</div>
+          <div class="fleet-desc">Weekend highways, off-road detours, seven-seat group trips. Whatever the plan demands.</div>
+          <div class="fleet-price">₹349 <span>/ hour</span></div>
+          <span class="fleet-arrow" aria-hidden="true">→</span>
+        </div>
+
+        <div class="fleet-card reveal" style="transition-delay:0.2s">
+          <span class="badge badge-petrol">Petrol</span>
+          <span class="fleet-icon" role="img" aria-label="Mini van">🚐</span>
+          <div class="fleet-name">Mini Van</div>
+          <div class="fleet-desc">Corporate runs, family trips, event logistics. Space for everyone plus the luggage.</div>
+          <div class="fleet-price">₹449 <span>/ hour</span></div>
+          <span class="fleet-arrow" aria-hidden="true">→</span>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- HOW IT WORKS -->
+  <section id="how">
+    <div class="section-inner">
+      <div class="section-head reveal">
+        <span class="tag">Process</span>
+        <h2 class="section-h2">Ride in 4 Steps</h2>
+      </div>
+      <div class="steps-grid">
+
+        <div class="step-cell reveal" style="transition-delay:0s">
+          <span class="step-bg-num" aria-hidden="true">01</span>
+          <div class="step-title">Download</div>
+          <p class="step-desc">Get the ZIPRA app on Android or iOS in under 30 seconds.</p>
+        </div>
+
+        <div class="step-cell reveal" style="transition-delay:0.1s">
+          <span class="step-bg-num" aria-hidden="true">02</span>
+          <div class="step-title">Verify</div>
+          <p class="step-desc">Quick KYC with Aadhaar and driving licence. One-time, takes 2 minutes.</p>
+        </div>
+
+        <div class="step-cell reveal" style="transition-delay:0.2s">
+          <span class="step-bg-num" aria-hidden="true">03</span>
+          <div class="step-title">Choose</div>
+          <p class="step-desc">Pick vehicle type, location, date and time. Live availability updated.</p>
+        </div>
+
+        <div class="step-cell reveal" style="transition-delay:0.3s">
+          <span class="step-bg-num" aria-hidden="true">04</span>
+          <div class="step-title">Unlock &amp; Go</div>
+          <p class="step-desc">Scan the QR, unlock instantly, and hit the road.</p>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- CITIES -->
+  <div class="cities-strip reveal" id="cities" role="region" aria-label="Available cities">
+    <span class="cities-label">Available In</span>
+    <ul class="cities-list" role="list">
+      <li class="city">Mumbai</li><li class="city-dot" aria-hidden="true">·</li>
+      <li class="city">Delhi</li><li class="city-dot" aria-hidden="true">·</li>
+      <li class="city">Bengaluru</li><li class="city-dot" aria-hidden="true">·</li>
+      <li class="city">Hyderabad</li><li class="city-dot" aria-hidden="true">·</li>
+      <li class="city">Pune</li><li class="city-dot" aria-hidden="true">·</li>
+      <li class="city">Chennai</li><li class="city-dot" aria-hidden="true">·</li>
+      <li class="city">Jaipur</li><li class="city-dot" aria-hidden="true">·</li>
+      <li class="city">Goa</li>
+    </ul>
+  </div>
+
+  <!-- CTA / DOWNLOAD -->
+  <section id="cta">
+    <div class="cta-section">
+      <div class="cta-inner">
+        <div class="cta-left reveal">
+          <h2 class="cta-headline">
+            Your Ride.<br>
+            <span class="accent">Your Rules.</span>
+          </h2>
+        </div>
+        <div class="cta-right reveal" style="transition-delay:0.15s">
+          <p class="cta-body">
+            Join 50,000+ riders across India who've switched to smarter, faster, and greener mobility with ZIPRA.
+          </p>
+          <a href="#" class="btn-primary">Download the App</a>
+          <div class="store-badges">
+            <a href="#" class="store-badge" aria-label="Download on the App Store">
+              <span class="store-badge-icon">🍎</span>
+              <span>App Store</span>
+            </a>
+            <a href="#" class="store-badge" aria-label="Get it on Google Play">
+              <span class="store-badge-icon">▶</span>
+              <span>Google Play</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer>
+    <span class="footer-logo">ZIPRA</span>
+    <ul class="footer-links" role="list">
+      <li><a href="#">About</a></li>
+      <li><a href="#">Safety</a></li>
+      <li><a href="#">Partner With Us</a></li>
+      <li><a href="#">Careers</a></li>
+      <li><a href="#">Privacy</a></li>
+    </ul>
+    <p class="footer-copy">© 2026 Zipra Technologies Pvt. Ltd.</p>
+  </footer>
+
+  <script>
+    /* ─── CUSTOM CURSOR ─────────────────────────────────────────── */
+    (function() {
+      const isMobile = () => window.innerWidth <= 768;
+      const dot = document.getElementById('cursor-dot');
+      const orb = document.getElementById('cursor-orb');
+      let mouseX = 0, mouseY = 0;
+      let orbX = 0, orbY = 0;
+      let rafId;
+
+      function lerp(a, b, t) { return a + (b - a) * t; }
+
+      function moveCursor(e) {
+        mouseX = e.clientX;
+        mouseY = e.clientY;
+        dot.style.left = mouseX + 'px';
+        dot.style.top  = mouseY + 'px';
+      }
+
+      function animateOrb() {
+        orbX = lerp(orbX, mouseX, 0.085);
+        orbY = lerp(orbY, mouseY, 0.085);
+        orb.style.left = orbX + 'px';
+        orb.style.top  = orbY + 'px';
+        rafId = requestAnimationFrame(animateOrb);
+      }
+
+      if (!isMobile()) {
+        document.addEventListener('mousemove', moveCursor);
+        animateOrb();
+
+        const interactive = document.querySelectorAll('a, button, .fleet-card, .city, .store-badge');
+        interactive.forEach(el => {
+          el.addEventListener('mouseenter', () => document.body.classList.add('hovering'));
+          el.addEventListener('mouseleave', () => document.body.classList.remove('hovering'));
+        });
+      }
+
+      window.addEventListener('resize', () => {
+        if (isMobile()) {
+          document.body.style.cursor = 'auto';
+          if (rafId) cancelAnimationFrame(rafId);
+        }
+      });
+    })();
+
+    /* ─── SCROLL REVEAL ─────────────────────────────────────────── */
+    (function() {
+      const els = document.querySelectorAll('.reveal');
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('visible');
+            observer.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.12 });
+      els.forEach(el => observer.observe(el));
+    })();
+  </script>
+</body>
+</html>
